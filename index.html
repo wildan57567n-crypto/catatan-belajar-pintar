@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Catatan Belajar Pintar</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f4f6f9; color: #333; }
+    h1, h2, h3 { color: #2c3e50; }
+    .hidden { display: none; }
+    .card {
+      border: 1px solid #ddd;
+      padding: 15px;
+      margin: 10px 0;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .card:hover { transform: scale(1.02); }
+    input, button, textarea {
+      margin: 5px 0;
+      padding: 10px;
+      width: 100%;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    button {
+      background: #3498db;
+      color: #fff;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #2980b9; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .note-full {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .danger {
+      background: #e74c3c;
+    }
+    .danger:hover {
+      background: #c0392b;
+    }
+  </style>
+</head>
+<body>
+  <h1>📘 Catatan Belajar Pintar</h1>
+
+  <!-- Halaman Login -->
+  <div id="loginPage">
+    <h2>Login</h2>
+    <input type="text" id="loginUsername" placeholder="Username">
+    <input type="password" id="loginPassword" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p>Belum punya akun? <a href="#" onclick="showRegister()">Daftar</a></p>
+  </div>
+
+  <!-- Halaman Register -->
+  <div id="registerPage" class="hidden">
+    <h2>Daftar Akun Baru</h2>
+    <input type="text" id="regUsername" placeholder="Username">
+    <input type="password" id="regPassword" placeholder="Password">
+    <input type="password" id="regConfirmPassword" placeholder="Konfirmasi Password">
+    <button onclick="register()">Daftar</button>
+    <p>Sudah punya akun? <a href="#" onclick="showLogin()">Login</a></p>
+  </div>
+
+  <!-- Halaman Catatan -->
+  <div id="notesPage" class="hidden">
+    <div class="topbar">
+      <h2>Halo, <span id="userDisplay"></span> 👋</h2>
+      <button onclick="logout()">Logout</button>
+    </div>
+
+    <h3>Buat Catatan</h3>
+    <input type="text" id="noteTitle" placeholder="Judul Catatan">
+    <input type="text" id="noteTag" placeholder="Tag (misal: Matematika)">
+    <textarea id="noteContent" rows="5" placeholder="Isi catatan..."></textarea>
+    <button onclick="saveNote()">Simpan Catatan</button>
+
+    <h3>Daftar Catatan</h3>
+    <div id="notesList"></div>
+  </div>
+
+  <!-- Halaman Lihat Catatan -->
+  <div id="noteDetailPage" class="hidden">
+    <button onclick="backToList()">⬅ Kembali</button>
+    <button id="deleteBtn" class="danger">🗑 Hapus Catatan</button>
+    <div class="note-full" id="noteDetail"></div>
+  </div>
+
+<script>
+  let accounts = JSON.parse(localStorage.getItem("accounts")) || [];
+  let currentUser = localStorage.getItem("currentUser") || null;
+  let currentNoteIndex = null;
+
+  function showLogin() {
+    document.getElementById("loginPage").classList.remove("hidden");
+    document.getElementById("registerPage").classList.add("hidden");
+    document.getElementById("notesPage").classList.add("hidden");
+    document.getElementById("noteDetailPage").classList.add("hidden");
+  }
+
+  function showRegister() {
+    document.getElementById("loginPage").classList.add("hidden");
+    document.getElementById("registerPage").classList.remove("hidden");
+    document.getElementById("notesPage").classList.add("hidden");
+    document.getElementById("noteDetailPage").classList.add("hidden");
+  }
+
+  function showNotes() {
+    document.getElementById("loginPage").classList.add("hidden");
+    document.getElementById("registerPage").classList.add("hidden");
+    document.getElementById("notesPage").classList.remove("hidden");
+    document.getElementById("noteDetailPage").classList.add("hidden");
+    document.getElementById("userDisplay").innerText = currentUser;
+    loadNotes();
+  }
+
+  function showNoteDetail(note, index) {
+    currentNoteIndex = index;
+    document.getElementById("notesPage").classList.add("hidden");
+    document.getElementById("noteDetailPage").classList.remove("hidden");
+    document.getElementById("noteDetail").innerHTML = `
+      <h2>${note.title}</h2>
+      <p><b>Tag:</b> ${note.tag || "-"}</p>
+      <p>${note.content}</p>
+    `;
+  }
+
+  function backToList() {
+    showNotes();
+  }
+
+  function deleteNote() {
+    if (currentNoteIndex === null) return;
+    if (confirm("Yakin ingin menghapus catatan ini?")) {
+      let notes = JSON.parse(localStorage.getItem("notes_" + currentUser)) || [];
+      notes.splice(currentNoteIndex, 1);
+      localStorage.setItem("notes_" + currentUser, JSON.stringify(notes));
+      currentNoteIndex = null;
+      showNotes();
+    }
+  }
+
+  function register() {
+    const username = document.getElementById("regUsername").value.trim();
+    const password = document.getElementById("regPassword").value.trim();
+    const confirmPassword = document.getElementById("regConfirmPassword").value.trim();
+
+    if (!username || !password || !confirmPassword) {
+      alert("Semua field harus diisi!");
+      return;
+    }
+    if (password !== confirmPassword) {
+      alert("Password dan konfirmasi password tidak cocok!");
+      return;
+    }
+    if (accounts.find(acc => acc.username === username)) {
+      alert("Username sudah dipakai!");
+      return;
+    }
+
+    accounts.push({ username, password });
+    localStorage.setItem("accounts", JSON.stringify(accounts));
+    alert("Registrasi berhasil, silakan login!");
+    showLogin();
+  }
+
+  function login() {
+    const username = document.getElementById("loginUsername").value.trim();
+    const password = document.getElementById("loginPassword").value.trim();
+
+    const user = accounts.find(acc => acc.username === username && acc.password === password);
+    if (user) {
+      currentUser = username;
+      localStorage.setItem("currentUser", currentUser);
+      showNotes();
+    } else {
+      alert("Username atau password salah!");
+    }
+  }
+
+  function logout() {
+    currentUser = null;
+    localStorage.removeItem("currentUser");
+    showLogin();
+  }
+
+  function saveNote() {
+    const title = document.getElementById("noteTitle").value.trim();
+    const tag = document.getElementById("noteTag").value.trim();
+    const content = document.getElementById("noteContent").value.trim();
+
+    if (!title || !content) {
+      alert("Judul dan isi catatan tidak boleh kosong!");
+      return;
+    }
+
+    let notes = JSON.parse(localStorage.getItem("notes_" + currentUser)) || [];
+    notes.push({ title, tag, content });
+    localStorage.setItem("notes_" + currentUser, JSON.stringify(notes));
+
+    document.getElementById("noteTitle").value = "";
+    document.getElementById("noteTag").value = "";
+    document.getElementById("noteContent").value = "";
+
+    loadNotes();
+  }
+
+  function loadNotes() {
+    let notes = JSON.parse(localStorage.getItem("notes_" + currentUser)) || [];
+    const list = document.getElementById("notesList");
+    list.innerHTML = "";
+    notes.forEach((note, index) => {
+      const div = document.createElement("div");
+      div.className = "card";
+      div.innerHTML = `<b>${note.title}</b> <br><small>[${note.tag || "-"}]</small>`;
+      div.onclick = () => showNoteDetail(note, index);
+      list.appendChild(div);
+    });
+  }
+
+  document.getElementById("deleteBtn").onclick = deleteNote;
+
+  if (currentUser) {
+    showNotes();
+  } else {
+    showLogin();
+  }
+</script>
+</body>
+</html>
